@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type {
+  AssistantCheatsheet,
   AssistantFormFieldErrors,
   AssistantFormFieldErrorKey,
   AssistantSettingsForm,
@@ -32,6 +33,9 @@ interface AssistantSettingsModalProps {
   assistantKind: 'interview' | 'meeting'
   onResumeFileChange: (file: File | null) => void
   onDownloadResume?: () => void
+  cheatsheetOptions?: AssistantCheatsheet[]
+  selectedCheatsheetIds?: string[]
+  onSelectedCheatsheetIdsChange?: (ids: string[]) => void
   onClose: () => void
   onSave: () => void
 }
@@ -58,6 +62,9 @@ export function AssistantSettingsModal({
   assistantKind,
   onResumeFileChange,
   onDownloadResume = () => {},
+  cheatsheetOptions = [],
+  selectedCheatsheetIds = [],
+  onSelectedCheatsheetIdsChange = () => {},
   onClose,
   onSave,
 }: AssistantSettingsModalProps) {
@@ -272,6 +279,33 @@ export function AssistantSettingsModal({
                 </button>
               ) : (
                 <p className="mt-2 text-xs text-slate-500">{resumeStatus}</p>
+              )}
+            </div>
+            <div className="rounded-md border border-dashed border-slate-300 p-4 text-sm text-slate-600">
+              <p className="mb-2">Cheatsheets</p>
+              {cheatsheetOptions.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No cheatsheets yet. Create them on the Cheatsheets page.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {cheatsheetOptions.map((sheet) => (
+                    <label key={sheet.id} className="flex items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={selectedCheatsheetIds.includes(sheet.id)}
+                        onChange={(e) =>
+                          onSelectedCheatsheetIdsChange(
+                            e.target.checked
+                              ? [...selectedCheatsheetIds, sheet.id]
+                              : selectedCheatsheetIds.filter((id) => id !== sheet.id),
+                          )
+                        }
+                      />
+                      {sheet.title}
+                    </label>
+                  ))}
+                </div>
               )}
             </div>
           </div>

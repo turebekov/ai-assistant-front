@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { BookOpen, CreditCard, ExternalLink, Monitor, Waves } from 'lucide-react'
+import { BookOpen, CreditCard, ExternalLink, FileText, Monitor, Waves } from 'lucide-react'
 import { JobTapLogo } from '@/components/brand/jobtap-logo'
 import { DiscountOffer } from '@/widgets/discount-offer/ui/discount-offer'
 import { cn } from '@/lib/utils'
@@ -60,6 +60,16 @@ export function AssistantSidebar({
         >
           <BookOpen className="h-4 w-4 shrink-0" />
           Practice
+        </Link>
+        <Link
+          href="/profile/cheatsheets"
+          className={cn(
+            SIDEBAR_LINK_BASE,
+            pathname.startsWith('/profile/cheatsheets') ? SIDEBAR_LINK_ACTIVE : SIDEBAR_LINK_INACTIVE,
+          )}
+        >
+          <FileText className="h-4 w-4 shrink-0" />
+          Cheatsheets
         </Link>
         <Link
           href="/profile/subscription"

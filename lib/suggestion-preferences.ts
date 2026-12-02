@@ -17,7 +17,7 @@ export type SuggestionTone = (typeof SUGGESTION_TONES)[number]
 export type PromptStyle = (typeof PROMPT_STYLES)[number]
 
 export const DEFAULT_SUGGESTION_TONE: SuggestionTone = 'Friendly'
-export const DEFAULT_PROMPT_STYLE: PromptStyle = 'Concise'
+export const DEFAULT_PROMPT_STYLE: PromptStyle = 'Detailed'
 
 export function normalizeSuggestionTone(value: string | undefined | null): SuggestionTone {
   const match = SUGGESTION_TONES.find(

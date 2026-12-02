@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
-import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import { YandexMetrika } from '@/components/analytics/yandex-metrika'
 import { BingAds } from '@/components/analytics/bing-ads'
 import { buildPageMetadata } from '@/lib/seo/metadata'
@@ -97,17 +96,21 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} bg-background`} suppressHydrationWarning>
       <head>
-        {/* Google Tag Manager */}
+        {/* Google tag (AW-857203342) */}
+        <script async src="https://www.googletagmanager.com/gtm.js?id=AW-857203342" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-5X62NW86');`,
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
           }}
         />
-        {/* End Google Tag Manager */}
+        {/* Event snippet for Просмотр страницы (1) conversion page */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `gtag('event', 'conversion', {'send_to': 'AW-857203342/Cf-HCL68usMdEI7F35gD'});`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <script
@@ -116,19 +119,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         />
       </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        {/* Google Tag Manager (noscript) */}
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-5X62NW86"
-            height="0"
-            width="0"
-            style={{ display: 'none', visibility: 'hidden' }}
-            title="Google Tag Manager"
-          />
-        </noscript>
-        {/* End Google Tag Manager (noscript) */}
         {children}
-        <GoogleAnalytics />
         <YandexMetrika />
         <BingAds />
         {process.env.NODE_ENV === 'production' && <Analytics />}

@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type {
+  AssistantCheatsheet,
   AssistantFormFieldErrors,
   AssistantFormFieldErrorKey,
   AssistantProfile,
@@ -9,6 +10,7 @@ import type {
 } from '@/entities/assistant/model/types'
 import { apiUrl } from '@/lib/api-url'
 import { DEFAULT_FONT_SIZE, normalizeFontSize } from '@/lib/font-size'
+import { DEFAULT_PROMPT_STYLE } from '@/lib/suggestion-preferences'
 import { DEFAULT_LANGUAGE_CODE, toFormLanguageValue } from '@/lib/languages'
 
 function defaultForm(): AssistantSettingsForm {
@@ -22,7 +24,7 @@ function defaultForm(): AssistantSettingsForm {
     translateLanguage: DEFAULT_LANGUAGE_CODE,
     profileName: '',
     suggestionTone: 'Friendly',
-    promptStyle: 'Concise',
+    promptStyle: DEFAULT_PROMPT_STYLE,
     fontSize: DEFAULT_FONT_SIZE,
     codingAssistant: false,
   }
@@ -58,9 +60,32 @@ export function useAssistantSettingsModal({
   const [fieldErrors, setFieldErrors] = useState<AssistantFormFieldErrors>({})
   const [isSaving, setIsSaving] = useState(false)
   const [form, setForm] = useState<AssistantSettingsForm>(defaultForm)
+  const [cheatsheetOptions, setCheatsheetOptions] = useState<AssistantCheatsheet[]>([])
+  const [selectedCheatsheetIds, setSelectedCheatsheetIds] = useState<string[]>([])
+
+  useEffect(() => {
+    if (!open) return
+    const token = localStorage.getItem('auth_token')
+    if (!token) return
+    let cancelled = false
+    fetch(apiUrl('/api/cheatsheets'), {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((response) => (response.ok ? response.json() : { cheatsheets: [] }))
+      .then((payload: { cheatsheets?: AssistantCheatsheet[] }) => {
+        if (!cancelled) setCheatsheetOptions(payload.cheatsheets ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setCheatsheetOptions([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open])
 
   const resetForm = useCallback(() => {
     setForm(defaultForm())
+    setSelectedCheatsheetIds([])
     setResumeFile(null)
     setExistingResumeText('')
     setExistingStorageKey('')
@@ -110,6 +135,7 @@ export function useAssistantSettingsModal({
         String(isMeetings ? assistant.contextFileName || '' : assistant.resumeFileName || ''),
       )
       setResumeFile(null)
+      setSelectedCheatsheetIds((assistant.cheatsheets ?? []).map((sheet) => sheet.id))
       setResumeStatus(
         isMeetings
           ? assistant.contextStorageKey
@@ -137,7 +163,7 @@ export function useAssistantSettingsModal({
         ),
         profileName: String(assistant.name || ''),
         suggestionTone: String(assistant.tone || 'Friendly'),
-        promptStyle: String(assistant.promptStyle || 'Concise'),
+        promptStyle: String(assistant.promptStyle || DEFAULT_PROMPT_STYLE),
         fontSize: normalizeFontSize(assistant.fontSize ?? assistant.font_size),
         codingAssistant: Boolean(assistant.codingAssistant),
       })
@@ -293,6 +319,7 @@ export function useAssistantSettingsModal({
         promptStyle: form.promptStyle,
         fontSize: form.fontSize,
         codingAssistant: form.codingAssistant,
+        cheatsheetIds: selectedCheatsheetIds,
       }),
     })
 
@@ -334,6 +361,7 @@ export function useAssistantSettingsModal({
     onSaved,
     redirectOnCreate,
     resumeFile,
+    selectedCheatsheetIds,
   ])
 
   return {
@@ -341,6 +369,9 @@ export function useAssistantSettingsModal({
     mode,
     form,
     setForm,
+    cheatsheetOptions,
+    selectedCheatsheetIds,
+    setSelectedCheatsheetIds,
     fieldErrors,
     clearFieldError,
     resumeStatus,

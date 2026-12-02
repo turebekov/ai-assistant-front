@@ -1,5 +1,11 @@
 import type { FontSizePx } from '@/lib/font-size'
 
+export type AssistantCheatsheet = {
+  id: string
+  title: string
+  content: string
+}
+
 export type AssistantProfile = {
   id: string
   name: string
@@ -18,6 +24,7 @@ export type AssistantProfile = {
   context_text?: string
   contextStorageKey?: string
   contextFileName?: string
+  cheatsheets?: AssistantCheatsheet[]
   tone: string
   promptStyle: string
   fontSize?: number

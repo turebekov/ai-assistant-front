@@ -21,6 +21,7 @@ export type AssistantSessionPatch = {
   pipeline: 'realtime_asr' | 'realtime_translate'
   translateTarget: SupportedLanguageCode
   resumeText: string
+  cheatsheetsText: string
   resumeStatus: string
   primaryInterviewLanguage: SupportedLanguageCode
   transcriptLanguage: string
@@ -41,6 +42,9 @@ export function getAssistantSessionPatch(
     }
     return String(selected.resumeText ?? selected.resume_text ?? '').trim()
   })()
+  const nextCheatsheetsText = (selected.cheatsheets ?? [])
+    .map((sheet) => `## ${sheet.title}\n${sheet.content}`.trim())
+    .join('\n\n')
 
   return {
     role: nextRole,
@@ -50,6 +54,7 @@ export function getAssistantSessionPatch(
       String(selected.translateLanguage || DEFAULT_LANGUAGE_CODE),
     ),
     resumeText: nextResumeText,
+    cheatsheetsText: nextCheatsheetsText,
     resumeStatus:
       mode === 'meetings'
         ? nextResumeText

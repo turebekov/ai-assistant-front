@@ -146,6 +146,7 @@ export function InterviewClient({
   const [suggestionPrimaryHistory, setSuggestionPrimaryHistory] = useState<string[]>([])
   const [suggestionClaudeHistory, setSuggestionClaudeHistory] = useState<string[]>([])
   const [resumeText, setResumeText] = useState('')
+  const [cheatsheetsText, setCheatsheetsText] = useState('')
   const [resumeStatus, setResumeStatus] = useState('No resume')
   const [role, setRole] = useState('general')
   const [targetPosition, setTargetPosition] = useState('')
@@ -180,6 +181,7 @@ export function InterviewClient({
       setPipeline(patch.pipeline)
       setTranslateTarget(patch.translateTarget)
       setResumeText(patch.resumeText)
+      setCheatsheetsText(patch.cheatsheetsText)
       setResumeStatus(patch.resumeStatus)
       setPrimaryInterviewLanguage(patch.primaryInterviewLanguage)
       setTranscriptLanguage(patch.transcriptLanguage)
@@ -204,6 +206,9 @@ export function InterviewClient({
     close: closeAssistantSettings,
     onSave: saveAssistantSettings,
     onResumeFileChange: onSettingsResumeFileChange,
+    cheatsheetOptions: settingsCheatsheetOptions,
+    selectedCheatsheetIds: settingsCheatsheetIds,
+    setSelectedCheatsheetIds: setSettingsCheatsheetIds,
   } = useAssistantSettingsModal({
     assistantKind: mode === 'meetings' ? 'meeting' : 'interview',
     onSaved: (assistant) => {
@@ -431,6 +436,7 @@ export function InterviewClient({
   const runSuggestionForPayload = useCallback(async (questionText: string, body: {
     transcript: string
     resume_text: string
+    cheatsheet_text: string
     scenario: string
     interview_role: string
     target_position: string
@@ -496,6 +502,7 @@ export function InterviewClient({
     const body = {
       transcript: transcriptForPayload,
       resume_text: resumeText,
+      cheatsheet_text: cheatsheetsText,
       scenario: mode === 'meetings' ? 'meeting' : 'job_interview',
       interview_role: role,
       target_position: targetPosition,
@@ -537,7 +544,7 @@ export function InterviewClient({
       suggestionInFlightRef.current = false
       setIsSuggesting(false)
     }
-  }, [extractLatestQuestionBlock, mode, primaryInterviewLanguage, promptStyle, resumeText, role, runSuggestionForPayload, suggestionTone, targetPosition, transcriptText])
+  }, [extractLatestQuestionBlock, mode, primaryInterviewLanguage, promptStyle, resumeText, cheatsheetsText, role, runSuggestionForPayload, suggestionTone, targetPosition, transcriptText])
 
   const solveCodingScreenshot = useCallback(async () => {
     if (!isRunning) {
@@ -1354,6 +1361,9 @@ export function InterviewClient({
         mode={settingsMode}
         assistantKind={mode === 'meetings' ? 'meeting' : 'interview'}
         onResumeFileChange={onSettingsResumeFileChange}
+        cheatsheetOptions={settingsCheatsheetOptions}
+        selectedCheatsheetIds={settingsCheatsheetIds}
+        onSelectedCheatsheetIdsChange={setSettingsCheatsheetIds}
         onClose={closeAssistantSettings}
         onSave={() => void saveAssistantSettings()}
       />

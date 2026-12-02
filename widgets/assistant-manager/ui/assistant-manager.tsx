@@ -95,6 +95,9 @@ export function AssistantManager({ routeBase }: AssistantManagerProps) {
     onResumeFileChange,
     onDownloadResume,
     resumeFileName,
+    cheatsheetOptions,
+    selectedCheatsheetIds,
+    setSelectedCheatsheetIds,
   } = useAssistantSettingsModal({
     assistantKind: isMeetings ? 'meeting' : 'interview',
     redirectOnCreate: (id) => {
@@ -219,6 +222,9 @@ export function AssistantManager({ routeBase }: AssistantManagerProps) {
         assistantKind={isMeetings ? 'meeting' : 'interview'}
         onResumeFileChange={onResumeFileChange}
         onDownloadResume={() => void onDownloadResume()}
+        cheatsheetOptions={cheatsheetOptions}
+        selectedCheatsheetIds={selectedCheatsheetIds}
+        onSelectedCheatsheetIdsChange={setSelectedCheatsheetIds}
         onClose={close}
         onSave={() => void onSave()}
       />
