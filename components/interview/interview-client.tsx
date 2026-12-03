@@ -161,6 +161,9 @@ export function InterviewClient({
   const [isRunning, setIsRunning] = useState(false)
   const [isSuggesting, setIsSuggesting] = useState(false)
   const [suggestionError, setSuggestionError] = useState('')
+  const [generatedQuestions, setGeneratedQuestions] = useState<string[]>([])
+  const [isGeneratingQuestions, setIsGeneratingQuestions] = useState(false)
+  const [questionsError, setQuestionsError] = useState('')
   const [suggestionPreview, setSuggestionPreview] = useState('')
   const [isAssistantLoading, setIsAssistantLoading] = useState(false)
   const [isHistoryLoading, setIsHistoryLoading] = useState(false)
@@ -484,6 +487,39 @@ export function InterviewClient({
       console.timeEnd(timerLabel)
     }
   }, [enableClaudeSuggestion, pushSuggestion])
+
+  const generateQuestions = useCallback(async () => {
+    const transcriptForPayload = tailText(transcriptText ? transcriptText.split('\n') : [])
+    if (!transcriptForPayload || isGeneratingQuestions) return
+    setIsGeneratingQuestions(true)
+    setQuestionsError('')
+    try {
+      const response = await fetch(apiUrl('/api/generate-questions'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
+        },
+        body: JSON.stringify({
+          transcript: transcriptForPayload,
+          resume_text: resumeText,
+          interview_role: role,
+          target_position: targetPosition,
+          language: primaryInterviewLanguage,
+          count: 5,
+        }),
+      })
+      const payload = (await response.json().catch(() => ({}))) as { questions?: string[]; error?: string; details?: string }
+      if (!response.ok) {
+        throw new Error(payload.details || payload.error || 'Question generation failed')
+      }
+      setGeneratedQuestions(payload.questions ?? [])
+    } catch (error) {
+      setQuestionsError(error instanceof Error ? error.message : 'Question generation failed')
+    } finally {
+      setIsGeneratingQuestions(false)
+    }
+  }, [isGeneratingQuestions, primaryInterviewLanguage, resumeText, role, targetPosition, transcriptText])
 
   const requestSuggestion = useCallback(async (source: 'manual' | 'quiet' = 'manual') => {
     if (suggestionInFlightRef.current) return
@@ -1145,22 +1181,58 @@ export function InterviewClient({
               <section className="flex min-h-[min(50dvh,28rem)] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card lg:min-h-0">
                 <header className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1 font-semibold">
                   <span>Live transcript</span>
-                  <Button
-                    variant="neutral"
-                    size="sm"
-                    className="!h-7 !min-h-7 px-2"
-                    onClick={() => {
-                      setTranscriptLines([])
-                      setTranscriptLineTimestamps([])
-                      setPartial('')
-                      setSentLineIndexes(new Set())
-                      setHighlightedQuestionIdx(null)
-                      lastSuggestedKeyRef.current = ''
-                    }}
-                  >
-                    Clear
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="neutral"
+                      size="sm"
+                      className="!h-7 !min-h-7 px-2"
+                      onClick={() => void generateQuestions()}
+                      disabled={isGeneratingQuestions || !transcriptText.trim()}
+                      title="Generate questions to ask based on this conversation"
+                    >
+                      {isGeneratingQuestions ? 'Generating...' : 'Generate questions'}
+                    </Button>
+                    <Button
+                      variant="neutral"
+                      size="sm"
+                      className="!h-7 !min-h-7 px-2"
+                      onClick={() => {
+                        setTranscriptLines([])
+                        setTranscriptLineTimestamps([])
+                        setPartial('')
+                        setSentLineIndexes(new Set())
+                        setHighlightedQuestionIdx(null)
+                        lastSuggestedKeyRef.current = ''
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  </div>
                 </header>
+                {questionsError || generatedQuestions.length > 0 ? (
+                  <div className="max-h-40 shrink-0 overflow-y-auto border-b border-border p-3 text-sm">
+                    <div className="mb-1 flex items-center justify-between font-semibold">
+                      <span>Questions to ask</span>
+                      <Button
+                        variant="neutral"
+                        size="sm"
+                        className="!h-6 !min-h-6 px-2"
+                        onClick={() => {
+                          setGeneratedQuestions([])
+                          setQuestionsError('')
+                        }}
+                      >
+                        Close
+                      </Button>
+                    </div>
+                    {questionsError ? <p role="alert" className="text-red-600">{questionsError}</p> : null}
+                    <ol className="list-decimal space-y-1 pl-5">
+                      {generatedQuestions.map((question, idx) => (
+                        <li key={`${idx}-${question.slice(0, 12)}`}>{question}</li>
+                      ))}
+                    </ol>
+                  </div>
+                ) : null}
                 <div
                   ref={transcriptScrollRef}
                   className={cn(
